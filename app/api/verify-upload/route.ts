@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { googleAuth } from '@/lib/google';
+import { MAX_FILE_SIZE } from '@/lib/config';
 
 export const runtime = 'nodejs';
 
 export async function POST(request: NextRequest) {
   try {
     const { uploadUrl, size } = await request.json();
-    if (typeof uploadUrl !== 'string' || !Number.isSafeInteger(size) || size <= 0) {
+    if (typeof uploadUrl !== 'string' || !Number.isSafeInteger(size) || size <= 0 || size > MAX_FILE_SIZE) {
       return NextResponse.json({ error: 'Invalid upload session.' }, { status: 400 });
     }
     const url = new URL(uploadUrl);
@@ -19,7 +20,11 @@ export async function POST(request: NextRequest) {
       method: 'PUT',
       headers: { Authorization: `Bearer ${token.token}`, 'Content-Range': `bytes */${size}` },
     });
-    if (response.status === 308) return NextResponse.json({ complete: false });
+    if (response.status === 308) {
+      const range = response.headers.get('range');
+      const offset = range ? Number(range.split('-').pop()) + 1 : 0;
+      return NextResponse.json({ complete: false, offset });
+    }
     if (!response.ok) {
       console.error('Upload verification rejected:', response.status, await response.text());
       return NextResponse.json({ complete: false }, { status: 200 });

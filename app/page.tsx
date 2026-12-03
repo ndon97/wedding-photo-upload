@@ -20,11 +20,25 @@ export default function Home() {
    uploadUrl=data.uploadUrl;
    let offset=0;
    while(offset<item.file.size){const end=Math.min(offset+CHUNK,item.file.size);const blob=item.file.slice(offset,end);
-    const response=await fetch('/api/upload-chunk',{method:'POST',headers:{'Content-Range':`bytes ${offset}-${end-1}/${item.file.size}`,'Content-Type':item.file.type,'X-Upload-Url':data.uploadUrl},body:blob});
-    const result=await response.json();
-    if(!response.ok)throw new Error(result.error||`Upload failed (${response.status}).`);
+    let result:{complete:boolean;offset?:number;error?:string}|undefined;
+    try{
+     const direct=await fetch(data.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${offset}-${end-1}/${item.file.size}`,'Content-Type':item.file.type},body:blob});
+     if(direct.ok)result={complete:true};
+     else if(direct.status===308){const range=direct.headers.get('Range');result={complete:false,offset:range?Number(range.split('-').pop())+1:0};}
+    }catch{ /* Drive may accept the bytes but hide its response from the browser. */ }
+    if(!result){
+     const check=await fetch('/api/verify-upload',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadUrl,size:item.file.size})});
+     if(check.ok)result=await check.json();
+    }
+    if(!result||(!result.complete&&(!Number.isSafeInteger(result.offset)||result.offset! <= offset))){
+     const response=await fetch('/api/upload-chunk',{method:'POST',headers:{'Content-Range':`bytes ${offset}-${end-1}/${item.file.size}`,'Content-Type':item.file.type,'X-Upload-Url':data.uploadUrl},body:blob});
+     result=await response.json();
+     if(!response.ok)throw new Error(result?.error||`Upload failed (${response.status}).`);
+    }
+    if(!result)throw new Error('Could not confirm this upload. Please retry the file.');
     if(result.complete){change(item.id,{progress:100,state:'done'});return;}
-    offset=result.offset;change(item.id,{progress:Math.round(offset/item.file.size*100)});
+    if(!Number.isSafeInteger(result.offset)||result.offset! <= offset)throw new Error('Upload stopped making progress. Please retry the file.');
+    offset=result.offset!;change(item.id,{progress:Math.round(offset/item.file.size*100)});
    }
   }catch(e){
    // Google may finish the upload but omit CORS headers on its final response.
