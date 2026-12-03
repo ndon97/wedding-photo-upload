@@ -1,0 +1,8 @@
+{
+  "name": "jaz-and-nip-wedding-upload",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {"dev":"next dev","build":"next build","start":"next start","lint":"next lint"},
+  "dependencies": {"googleapis":"^144.0.0","next":"^14.2.15","react":"^18.3.1","react-dom":"^18.3.1"},
+  "devDependencies": {"@types/node":"^22.9.0","@types/react":"^18.3.12","typescript":"^5.6.3"}
+}
