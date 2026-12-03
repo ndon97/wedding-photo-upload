@@ -2,7 +2,7 @@
 import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react';
 
 type Upload = { id: string; file: File; progress: number; state: 'queued'|'uploading'|'done'|'error'; error?: string };
-const CHUNK = 3 * 1024 * 1024;
+const CHUNK = 4 * 1024 * 1024;
 const prettySize = (n: number) => n < 1024*1024 ? `${Math.max(1,Math.round(n/1024))} KB` : `${(n/1024/1024).toFixed(1)} MB`;
 
 export default function Home() {
@@ -35,7 +35,7 @@ export default function Home() {
    change(item.id,{state:'error',error:e instanceof Error?e.message:'Upload failed.'});
   }
  }
- async function send(){if(busy)return;setBusy(true);const pending=items.filter(i=>i.state==='queued'||i.state==='error');for(const item of pending){change(item.id,{state:'uploading',error:undefined});await upload(item);}setBusy(false);}
+ async function send(){if(busy)return;setBusy(true);const pending=items.filter(i=>i.state==='queued'||i.state==='error');let next=0;await Promise.all(Array.from({length:Math.min(3,pending.length)},async()=>{while(next<pending.length){const item=pending[next++];change(item.id,{state:'uploading',error:undefined});await upload(item);}}));setBusy(false);}
  return <main className="page"><header><span className="eyebrow">A day to remember</span><h1>Jaz <i>&</i> Nip</h1><p className="date">05.12.2026</p><div className="rule"><span>✦</span></div><h2>Memories through your eyes</h2><p className="intro">Share your favourite moments from our wedding weekend.</p></header>
  <section className={`dropzone ${drag?'drag':''}`} onDragOver={e=>{e.preventDefault();setDrag(true)}} onDragLeave={()=>setDrag(false)} onDrop={drop}>
  {!enabled?<><p className="closed">Our photo collection is now closed. Thank you!</p></>:<><div className="camera">✧</div><p className="drop-title">Your moments, big and small</p><p className="muted">Choose photos and videos from your camera roll</p><button className="secondary" onClick={()=>input.current?.click()}>Select photos &amp; videos</button><p className="desktop-hint">or drag and drop files here</p><input ref={input} type="file" accept="image/*,video/*" multiple onChange={picked} hidden/></>}

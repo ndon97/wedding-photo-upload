@@ -3,7 +3,7 @@ import { googleAuth } from '@/lib/google';
 import { ALLOWED_TYPES, MAX_FILE_SIZE } from '@/lib/config';
 
 export const runtime = 'nodejs';
-const MAX_CHUNK = 3 * 1024 * 1024;
+const MAX_CHUNK = 4 * 1024 * 1024;
 
 export async function POST(request: NextRequest) {
   if (process.env.UPLOADS_ENABLED === 'false') return NextResponse.json({ error: 'Uploads are closed.' }, { status: 403 });

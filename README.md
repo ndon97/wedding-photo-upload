@@ -4,7 +4,7 @@ A mobile-first guest upload page. Guests select multiple photos or videos; files
 
 ## Upload architecture and limits
 
-Google Drive resumable uploads split each file into 3 MiB chunks. The browser sends each chunk to the same-origin Next.js API, which forwards it to Google's upload session. This avoids Google Drive's missing CORS headers on upload responses and keeps each Vercel Function request below its 4.5 MB body limit. The server validates metadata and chunk ranges, uses the couple's OAuth refresh token, and restricts uploads to the configured folder. Vercel bandwidth and function usage apply; monitor the Hobby plan usage during the event.
+Google Drive resumable uploads split each file into 4 MiB chunks. The browser sends each chunk to the same-origin Next.js API, which forwards it to Google's upload session. This avoids Google Drive's missing CORS headers on upload responses and keeps each Vercel Function request below its 4.5 MB body limit. The server validates metadata and chunk ranges, uses the couple's OAuth refresh token, and restricts uploads to the configured folder. Vercel bandwidth and function usage apply; monitor the Hobby plan usage during the event.
 
 Files are original bytes; the site does not compress or resize. Default max size is 1 GiB per file (configurable). Google Drive's own file, storage, and quota limits apply. Guests have no Drive access and cannot list/edit/delete folder contents. Files are owned/stored by the OAuth account and use its storage quota.
 
