@@ -2,7 +2,7 @@
 import { ChangeEvent, DragEvent, useEffect, useRef, useState } from 'react';
 
 type Upload = { id: string; file: File; progress: number; state: 'queued'|'uploading'|'done'|'error'; error?: string };
-const CHUNK = 8 * 1024 * 1024;
+const CHUNK = 3 * 1024 * 1024;
 const prettySize = (n: number) => n < 1024*1024 ? `${Math.max(1,Math.round(n/1024))} KB` : `${(n/1024/1024).toFixed(1)} MB`;
 
 export default function Home() {
@@ -20,10 +20,11 @@ export default function Home() {
    uploadUrl=data.uploadUrl;
    let offset=0;
    while(offset<item.file.size){const end=Math.min(offset+CHUNK,item.file.size);const blob=item.file.slice(offset,end);
-    const response=await fetch(data.uploadUrl,{method:'PUT',headers:{'Content-Range':`bytes ${offset}-${end-1}/${item.file.size}`,'Content-Type':item.file.type},body:blob});
-    if(response.status===308){const range=response.headers.get('Range');offset=range?Number(range.split('-').pop())+1:end;change(item.id,{progress:Math.round(offset/item.file.size*100)});continue;}
-    if(response.ok){offset=end;change(item.id,{progress:100,state:'done'});return;}
-    throw new Error(response.status===0?'Connection interrupted. Retry this upload.':`Drive returned ${response.status}. Retry this upload.`);
+    const response=await fetch('/api/upload-chunk',{method:'POST',headers:{'Content-Range':`bytes ${offset}-${end-1}/${item.file.size}`,'Content-Type':item.file.type,'X-Upload-Url':data.uploadUrl},body:blob});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||`Upload failed (${response.status}).`);
+    if(result.complete){change(item.id,{progress:100,state:'done'});return;}
+    offset=result.offset;change(item.id,{progress:Math.round(offset/item.file.size*100)});
    }
   }catch(e){
    // Google may finish the upload but omit CORS headers on its final response.

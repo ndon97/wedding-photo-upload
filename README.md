@@ -1,10 +1,10 @@
 # Jaz & Nip wedding photo upload
 
-A mobile-first guest upload page. Guests select multiple photos or videos; files go directly from their browser to the couple's Google Drive folder through Drive's resumable upload endpoint. The server only creates upload sessions and refreshes the couple's OAuth token. It never receives the file bytes.
+A mobile-first guest upload page. Guests select multiple photos or videos; files go into the couple's Google Drive folder through Drive's resumable upload endpoint. The server creates upload sessions and relays small chunks, keeping each request within Vercel's function body limit.
 
 ## Upload architecture and limits
 
-Google Drive resumable uploads let the browser send 8 MiB chunks directly to Google Drive, avoiding Vercel Function request body limits. The API server validates metadata, uses the couple's OAuth refresh token to create a resumable session in the fixed folder, and returns the session URL. The URL is a temporary upload capability; do not log or share it. This implementation assumes Google's upload endpoint accepts cross-origin `PUT` requests from the deployed site. Test this on the deployed URL and on iPhone Safari before sharing the QR code. If the browser reports a CORS error, deploy a small streaming Node backend (for example Cloud Run) that relays chunks; do not proxy whole videos through Vercel Functions.
+Google Drive resumable uploads split each file into 3 MiB chunks. The browser sends each chunk to the same-origin Next.js API, which forwards it to Google's upload session. This avoids Google Drive's missing CORS headers on upload responses and keeps each Vercel Function request below its 4.5 MB body limit. The server validates metadata and chunk ranges, uses the couple's OAuth refresh token, and restricts uploads to the configured folder. Vercel bandwidth and function usage apply; monitor the Hobby plan usage during the event.
 
 Files are original bytes; the site does not compress or resize. Default max size is 1 GiB per file (configurable). Google Drive's own file, storage, and quota limits apply. Guests have no Drive access and cannot list/edit/delete folder contents. Files are owned/stored by the OAuth account and use its storage quota.
 
